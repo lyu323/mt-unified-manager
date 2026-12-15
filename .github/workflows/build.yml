@@ -47,7 +47,18 @@ jobs:
           "$BT/apksigner" sign --ks "$KEY" --ks-pass pass:mtunified2026 \
             --key-pass pass:mtunified2026 --v1-signing-enabled true --v2-signing-enabled true \
             --out MT统一管理器.apk build/out/aligned.apk
-          "$BT/apksigner" verify --print-certs MT统一管理器.apk | grep -i 'SHA-256' | head -1
+          echo "=== 3a. 签名指纹硬校验（防止再次出现签名冲突） ==="
+          EXPECT="3a79e1338496ce7b765ff087dfd56b46c7fe06a255b3cfb0802455b6dd6bf00b"
+          KEYFP=$(keytool -list -v -keystore "$KEY" -storepass mtunified2026 2>/dev/null \
+            | grep 'SHA256:' | head -1 | sed 's/.*SHA256: //' | tr -d ':' | tr 'A-Z' 'a-z')
+          APKFP=$("$BT/apksigner" verify --print-certs MT统一管理器.apk \
+            | grep -i 'SHA-256 digest' | head -1 | sed 's/.*: //' | tr -d ' ')
+          echo "密钥指纹   : $KEYFP"
+          echo "APK 证书   : $APKFP"
+          echo "期望指纹   : $EXPECT"
+          [ "$KEYFP" = "$EXPECT" ] || { echo "密钥被替换，签名会冲突！"; exit 1; }
+          [ "$APKFP" = "$EXPECT" ] || { echo "APK 证书不一致，签名会冲突！"; exit 1; }
+          echo "✅ 签名一致，可覆盖升级"
           "$BT/apksigner" verify --verbose MT统一管理器.apk | head -12
           sha256sum MT统一管理器.apk
           unzip -l MT统一管理器.apk

@@ -38,10 +38,10 @@ public class MainActivity extends Activity {
             TextView a=new TextView(this); a.setText("MT 统一管理器");
             a.setTextColor(0xFFFFFFFF); a.setTextSize(20); v.addView(a);
             TextView b=new TextView(this);
-            b.setText("界面初始化被系统拦截，通常是存储权限或 ROM 兼容问题。\n\n"
+            b.setText("界面初始化异常，已安全兜底（不会闪退）。\n\n"
                 + "错误："+t.getClass().getSimpleName()+" "+String.valueOf(t.getMessage())+"\n\n"
-                + "请到「设置 → 应用管理 → MT统一管理器 → 权限」开启所有文件访问后重新打开。\n"
-                + "本版本已对无权限场景做兜底，不会再闪退。");
+                + "可尝试：到「设置 → 应用管理 → MT统一管理器」开启「管理所有文件」，"
+                + "或清除应用数据后重新打开。");
             b.setTextColor(0xFFDCE6F2); b.setTextSize(13); b.setPadding(0,dp(16),0,0); v.addView(b);
             Button c=new Button(this); c.setText("打开系统应用设置");
             c.setOnClickListener(new View.OnClickListener(){public void onClick(View x){
@@ -98,13 +98,15 @@ public class MainActivity extends Activity {
         catch(Throwable t){ status.setText("权限状态读取受限　|　"+TABS[page]); }
         try { renderPage(); }
         catch(Throwable t){
-            content.removeAllViews();
-            cardTitle("页面加载被拦截");
-            cardText("错误："+t.getClass().getSimpleName()+" "+String.valueOf(t.getMessage())
-                +"\n\n多半是「所有文件访问」未授权或该目录不可读。请到「权限中心」开启后重试；"
-                + "本版本已做兜底，不会闪退。");
-            content.addView(button("去权限中心",new View.OnClickListener(){public void onClick(View v){
-                page=5; showPage(); }}));
+            try{
+                content.removeAllViews();
+                cardTitle("页面加载被拦截");
+                cardText("错误："+t.getClass().getSimpleName()+" "+String.valueOf(t.getMessage())
+                    +"\n\n多半是「所有文件访问」未授权或该目录不可读。请到「权限中心」开启后重试；"
+                    + "本版本已做兜底，不会闪退。");
+                content.addView(button("去权限中心",new View.OnClickListener(){public void onClick(View v){
+                    page=5; showPage(); }}));
+            }catch(Throwable ignored){}
         }
     }
     private void renderPage(){
@@ -448,6 +450,7 @@ public class MainActivity extends Activity {
                 try{ startActivity(it); }catch(Exception e){ toast("无法跳转设置，请手动开启"); }
             }});
             q.setTextSize(11);
+            content.addView(q);
         }
         content.addView(button("刷新权限状态",new View.OnClickListener(){public void onClick(View v){
             showPage(); toast("已刷新");
@@ -507,7 +510,9 @@ public class MainActivity extends Activity {
                     if(fs!=null) for(File x:fs) delTree(x); toast("已清空");
                 }}).setNegativeButton("关闭",null).show();
         }}));
-        cardText("MT 统一管理器 v1.0\n包名 com.lyu323.mtunified　Android 8.0+\n"
+        cardText("MT 统一管理器 v3.0.0\n包名 com.lyu323.mtunified　Android 8.0+\n"
+            + "签名证书 SHA-256：3a79e1338496ce7b765ff087dfd56b46c7fe06a255b3cfb0802455b6dd6bf00b\n"
+            + "（固定密钥，每次构建一致，可直接覆盖升级；若 vivo 仍提示签名冲突，卸载一次即可）\n"
             + "纯 Java + Android SDK，零第三方库、无网络权限、无广告无追踪、不主动安装任何应用。\n"
             + "固定签名密钥内置于仓库，保证覆盖升级签名一致。\n\n"
             + "边界：smali 回编译、ARSC/AXML 编辑、DEX 修改、7z/RAR/加密保险库、FTP/SMB/WebDAV、"
@@ -531,7 +536,7 @@ public class MainActivity extends Activity {
         Button b=new Button(this); b.setText(s); b.setTextSize(12); b.setTextColor(0xFFFFFFFF);
         b.setBackgroundColor(0xFF2F6FE0); b.setOnClickListener(c);
         LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2); p.setMargins(0,dp(5),0,dp(5));
-        content.addView(b,p); return b;
+        b.setLayoutParams(p); return b;
     }
     private Button smallBtn(String s,View.OnClickListener c){
         Button b=new Button(this); b.setText(s); b.setTextSize(10); b.setTextColor(0xFFFFFFFF);
