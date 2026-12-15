@@ -28,11 +28,17 @@ jobs:
             $(find app/src/main/java -name '*.java') 2>&1 | tail -40
           "$BT/d8" --lib "$AJ" --min-api 26 --output build/dex $(find build/classes -name '*.class')
           cp build/dex/classes.dex build/stage/classes.dex
+          echo "=== 1b. 收录四份完整源码快照到 assets ==="
+          mkdir -p build/stage/assets/sources
+          cp app/src/main/assets/sources/*.zip build/stage/assets/sources/
+          ls -la build/stage/assets/sources/
+          du -sh build/stage/assets/sources/
           echo "=== 2. 打包 ==="
           "$BT/aapt2" link -I "$AJ" --manifest app/src/main/AndroidManifest.xml \
             --min-sdk-version 26 --target-sdk-version 34 -o build/out/base.apk
           cp build/out/base.apk build/out/unsigned.apk
-          (cd build/stage && zip -q -r ../out/unsigned.apk .)
+          # 源码 ZIP 已是压缩数据，用 -0 存储：AssetManager 可 openFd 直接拿长度，且不再二次压缩
+          (cd build/stage && zip -q -r -0 ../out/unsigned.apk .)
           echo "=== 3. 固定密钥签名 ==="
           KEY=signing/mtunified.jks
           [ -f "$KEY" ] || { echo "缺少固定密钥"; exit 1; }

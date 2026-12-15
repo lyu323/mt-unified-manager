@@ -20,18 +20,21 @@ public final class PermCenter {
 
     public static List<P> check(Context c){
         List<P> l=new ArrayList<P>();
-        boolean allFiles;
-        if(Build.VERSION.SDK_INT>=30) allFiles=Environment.isExternalStorageManager();
-        else allFiles=c.checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE")==PackageManager.PERMISSION_GRANTED;
+        boolean allFiles=false;
+        try{
+            if(Build.VERSION.SDK_INT>=30) allFiles=Environment.isExternalStorageManager();
+            else allFiles=c.checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE")==PackageManager.PERMISSION_GRANTED;
+        }catch(Throwable ignored){}
         l.add(new P("allfiles","所有文件访问 / 存储",Build.VERSION.SDK_INT>=30?"MANAGE_EXTERNAL_STORAGE":"READ/WRITE_EXTERNAL_STORAGE",
             "双栏浏览、复制移动删除、ZIP 解压、APK 提取、文本与 Hex 编辑",allFiles,A_ALLFILES));
         boolean notify=true;
-        if(Build.VERSION.SDK_INT>=33) notify=c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")==PackageManager.PERMISSION_GRANTED;
+        try{ if(Build.VERSION.SDK_INT>=33) notify=c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")==PackageManager.PERMISSION_GRANTED; }
+        catch(Throwable ignored){}
         l.add(new P("notify","通知","POST_NOTIFICATIONS",
             "长时间复制/解压/下载时的进度提示",notify,A_NOTIFY));
-        boolean install;
-        if(Build.VERSION.SDK_INT>=26) install=c.getPackageManager().canRequestPackageInstalls();
-        else install=true;
+        boolean install=true;
+        try{ if(Build.VERSION.SDK_INT>=26) install=c.getPackageManager().canRequestPackageInstalls(); }
+        catch(Throwable ignored){}
         l.add(new P("install","安装未知应用","REQUEST_INSTALL_PACKAGES",
             "从文件页点 APK 直接安装（本 APK 只做查看与提取，不主动装包）",install,A_INSTALL));
         l.add(new P("battery","电池优化白名单","REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",

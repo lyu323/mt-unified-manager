@@ -16,7 +16,7 @@ public class MainActivity extends Activity {
     private TextView status;
     private int page = 0, theme = 0;
     private SharedPreferences pref;
-    private static final String[] TABS = {"双栏文件","APK 分析","归档","编辑器","权限中心","项目档案","设置"};
+    private static final String[] TABS = {"双栏文件","APK 分析","源码库","归档","编辑器","权限中心","项目档案","设置"};
 
     // 双栏状态
     private final Pane L = new Pane("左"), R = new Pane("右");
@@ -24,14 +24,43 @@ public class MainActivity extends Activity {
         Pane(String t){tag=t;} }
     private TextView tvApk, tvZip, tvEd, tvPerm;
     private EditText etEd, etPath;
+    private SourceAssets.Pack curPack = null;
 
     @Override protected void onCreate(Bundle b){
         super.onCreate(b);
+        try { buildUi(); }
+        catch (Throwable t) { showFatal(t); }
+    }
+    private void showFatal(Throwable t){
+        try{
+            LinearLayout v=new LinearLayout(this); v.setOrientation(LinearLayout.VERTICAL);
+            v.setBackgroundColor(0xFF0D1522); v.setPadding(dp(20),dp(40),dp(20),dp(20));
+            TextView a=new TextView(this); a.setText("MT 统一管理器");
+            a.setTextColor(0xFFFFFFFF); a.setTextSize(20); v.addView(a);
+            TextView b=new TextView(this);
+            b.setText("界面初始化被系统拦截，通常是存储权限或 ROM 兼容问题。\n\n"
+                + "错误："+t.getClass().getSimpleName()+" "+String.valueOf(t.getMessage())+"\n\n"
+                + "请到「设置 → 应用管理 → MT统一管理器 → 权限」开启所有文件访问后重新打开。\n"
+                + "本版本已对无权限场景做兜底，不会再闪退。");
+            b.setTextColor(0xFFDCE6F2); b.setTextSize(13); b.setPadding(0,dp(16),0,0); v.addView(b);
+            Button c=new Button(this); c.setText("打开系统应用设置");
+            c.setOnClickListener(new View.OnClickListener(){public void onClick(View x){
+                try{ startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    android.net.Uri.parse("package:"+getPackageName()))); }catch(Exception ignored){}
+            }}); v.addView(c);
+            setContentView(v);
+        }catch(Throwable ignored){}
+    }
+    private void buildUi(){
         pref=getSharedPreferences("mtu",MODE_PRIVATE);
         theme=pref.getInt("theme",0);
-        L.path=Environment.getExternalStorageDirectory();
-        R.path=new File(Environment.getExternalStorageDirectory(),"Download");
-        if(!R.path.exists()) R.path=L.path;
+        try {
+            L.path=Environment.getExternalStorageDirectory();
+            R.path=new File(Environment.getExternalStorageDirectory(),"Download");
+            if(!R.path.exists()) R.path=L.path;
+        } catch(Throwable t){
+            L.path=getFilesDir(); R.path=getFilesDir();
+        }
         LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(bg());
 
@@ -65,20 +94,43 @@ public class MainActivity extends Activity {
         content.removeAllViews();
         for(int i=0;i<tabbar.getChildCount();i++)
             tabbar.getChildAt(i).setBackgroundColor(i==page?0xFF2F6FE0:0x223A557F);
-        status.setText(PermCenter.summary(this)+"　|　"+TABS[page]);
+        try { status.setText(PermCenter.summary(this)+"　|　"+TABS[page]); }
+        catch(Throwable t){ status.setText("权限状态读取受限　|　"+TABS[page]); }
+        try { renderPage(); }
+        catch(Throwable t){
+            content.removeAllViews();
+            cardTitle("页面加载被拦截");
+            cardText("错误："+t.getClass().getSimpleName()+" "+String.valueOf(t.getMessage())
+                +"\n\n多半是「所有文件访问」未授权或该目录不可读。请到「权限中心」开启后重试；"
+                + "本版本已做兜底，不会闪退。");
+            content.addView(button("去权限中心",new View.OnClickListener(){public void onClick(View v){
+                page=5; showPage(); }}));
+        }
+    }
+    private void renderPage(){
         switch(page){
             case 0: pageFiles(); break;
             case 1: pageApk(); break;
-            case 2: pageZip(); break;
-            case 3: pageEditor(); break;
-            case 4: pagePerm(); break;
-            case 5: pageSources(); break;
+            case 2: pageSourceLib(); break;
+            case 3: pageZip(); break;
+            case 4: pageEditor(); break;
+            case 5: pagePerm(); break;
+            case 6: pageSources(); break;
             default: pageSettings(); break;
         }
     }
 
     // ---------------- 0 双栏文件 ----------------
     private void pageFiles(){
+        if(!PermCenter.check(this).get(0).granted){
+            TextView w=cardText("⚠ 未授权「所有文件访问」，双栏可能读不到目录。点下方按钮去开启；"
+                + "本版本已对无权限场景做兜底，不会闪退。");
+            w.setTextColor(0xFFFFCC80);
+            content.addView(button("去开启所有文件访问",new View.OnClickListener(){public void onClick(View v){
+                try{ startActivity(PermCenter.intent(MainActivity.this,PermCenter.A_ALLFILES)); }
+                catch(Exception e){ toast("请手动到系统设置开启"); }
+            }}));
+        }
         LinearLayout row=new LinearLayout(this); row.setOrientation(LinearLayout.HORIZONTAL);
         row.addView(paneView(L),new LinearLayout.LayoutParams(0,-2,1f));
         row.addView(paneView(R),new LinearLayout.LayoutParams(0,-2,1f));
@@ -124,9 +176,14 @@ public class MainActivity extends Activity {
         p.pathTv.setText(p.tag+"栏："+p.path.getAbsolutePath());
         p.box.removeAllViews();
         p.sel=null;
-        File[] fs=p.path.listFiles();
+        File[] fs=null; String err=null;
+        try { fs=p.path.listFiles(); }
+        catch(SecurityException e){ err="权限不足："+e.getMessage(); }
+        catch(Throwable e){ err=e.getClass().getSimpleName()+" "+String.valueOf(e.getMessage()); }
         if(fs==null){
-            TextView x=new TextView(this); x.setText("（无法读取，检查权限中心）"); x.setTextColor(0xFFFF8888); x.setTextSize(11);
+            TextView x=new TextView(this);
+            x.setText(err==null?"（目录不可读，检查权限中心）":("（无法读取："+err+"）\n去「权限中心」开启所有文件访问"));
+            x.setTextColor(0xFFFF8888); x.setTextSize(11); x.setPadding(dp(4),dp(8),dp(4),dp(8));
             p.box.addView(x); return;
         }
         Arrays.sort(fs,new Comparator<File>(){public int compare(File a,File b){
@@ -157,9 +214,9 @@ public class MainActivity extends Activity {
                     case 1: rename(f,p); break;
                     case 2: delete(f,p); break;
                     case 3: page=1; showPage(); tvApk.setText(ApkInfo.read(f).text); break;
-                    case 4: page=3; showPage(); etEd.setText(Editor.readText(f,20000)); etEd.setTag(f); break;
-                    case 5: page=3; showPage(); etEd.setText(Editor.hex(f,0,4096)); etEd.setTag(null); break;
-                    case 6: page=2; showPage(); tvZip.setText(ZipTools.list(f,120)); break;
+                    case 4: page=4; showPage(); etEd.setText(Editor.readText(f,20000)); etEd.setTag(f); break;
+                    case 5: page=4; showPage(); etEd.setText(Editor.hex(f,0,4096)); etEd.setTag(null); break;
+                    case 6: page=3; showPage(); tvZip.setText(ZipTools.list(f,120)); break;
                     case 7: extractApk(f); break;
                     default: info(f); break;
                 }
@@ -252,6 +309,75 @@ public class MainActivity extends Activity {
         }}));
         content.addView(button("复制分析结果",new View.OnClickListener(){public void onClick(View v){ copy("APK 分析",tvApk.getText().toString()); }}));
         tvApk=cardText("点上方按钮分析 APK。\n提示：点双栏文件页里的 .apk 也可直接跳来这里。");
+    }
+
+    // ---------------- 2 源码库 ----------------
+    private void pageSourceLib(){
+        if(curPack!=null){ renderPack(curPack); return; }
+        cardTitle("源码库 · 四项目完整源码（已装进本 APK）");
+        cardText("四个项目的 main 分支完整源码快照原样收录在本 APK 的 assets 里，共约 62MB、11000+ 文件。\n"
+            + "可直接浏览每个包的文件树、搜文件名、读取任意源码文本，也可一键把整份 ZIP 导出到 Download。\n"
+            + "说明：四家技术栈（Java / Kotlin·Compose）与许可证（GPL-3.0 / AGPL-3.0）不同，"
+            + "无法把它们的源码编译成同一个 App，因此采用「完整源码收录 + 统一整合界面」的方式，"
+            + "不内嵌它们的二进制。");
+        for(final SourceAssets.Pack pk:SourceAssets.PACKS){
+            final long sz=SourceAssets.size(this,pk.file);
+            TextView t=cardText("【"+pk.name+"】\n仓库："+pk.repo+"\n许可："+pk.license+"　技术栈："+pk.stack
+                +"\n源码包："+ZipTools.fmt(sz)+"　文件条目："+SourceAssets.count(this,pk.file));
+            t.setBackgroundColor(theme==1?0xFFE8F0FC:0xFF1B2C46);
+            t.setOnClickListener(new View.OnClickListener(){public void onClick(View v){
+                curPack=pk; showPage(); }});
+            content.addView(button("导出 "+pk.name+" 完整源码 ZIP",new View.OnClickListener(){
+                public void onClick(View v){
+                    final File dir=new File(Environment.getExternalStorageDirectory(),"Download");
+                    new Thread(new Runnable(){public void run(){
+                        final String r=SourceAssets.export(MainActivity.this,pk.file,dir);
+                        runOnUiThread(new Runnable(){public void run(){ toast(r); }});
+                    }}).start();
+                }}));
+        }
+        content.addView(button("一次性导出全部四份源码",new View.OnClickListener(){
+            public void onClick(View v){
+                final File dir=new File(Environment.getExternalStorageDirectory(),"Download");
+                new Thread(new Runnable(){public void run(){
+                    final StringBuilder b=new StringBuilder();
+                    for(SourceAssets.Pack pk:SourceAssets.PACKS) b.append(SourceAssets.export(MainActivity.this,pk.file,dir)).append('\n');
+                    runOnUiThread(new Runnable(){public void run(){
+                        new AlertDialog.Builder(MainActivity.this).setTitle("导出完成")
+                            .setMessage(b.toString()).setPositiveButton("关闭",null).show();
+                    }});
+                }}).start();
+            }}));
+        cardText("导出位置：Download/　提示：需要「所有文件访问」权限，见「权限中心」。");
+    }
+    private void renderPack(final SourceAssets.Pack pk){
+        cardTitle(pk.name+" · 源码浏览");
+        cardText("仓库："+pk.repo+"　许可："+pk.license+"　"+pk.stack);
+        content.addView(button("← 返回源码库列表",new View.OnClickListener(){public void onClick(View v){
+            curPack=null; showPage(); }}));
+        final EditText et=input("文件名过滤（如 MainActivity / .gradle / README）","",InputType.TYPE_CLASS_TEXT);
+        final TextView out=cardText("正在列出…");
+        content.addView(button("列出文件",new View.OnClickListener(){public void onClick(View v){
+            List<String> l=SourceAssets.list(MainActivity.this,pk.file,et.getText().toString(),200);
+            StringBuilder b=new StringBuilder(pk.name+" · 匹配 "+l.size()+" 项（最多 200）\n\n");
+            for(String x:l) b.append(x).append('\n');
+            out.setText(b.toString());
+        }}));
+        final EditText et2=input("要读取的 ZIP 内完整路径（可从上方复制）","",InputType.TYPE_CLASS_TEXT);
+        final TextView code=cardText("源码内容会显示在这里");
+        content.addView(button("读取该源码文件",new View.OnClickListener(){public void onClick(View v){
+            String n=et2.getText().toString().trim();
+            if(n.length()==0){ toast("先填 ZIP 内路径"); return; }
+            code.setText(SourceAssets.read(MainActivity.this,pk.file,n));
+        }}));
+        content.addView(button("复制源码内容",new View.OnClickListener(){public void onClick(View v){
+            copy("源码",code.getText().toString());
+        }}));
+        // 默认列出前 30 项
+        List<String> l=SourceAssets.list(this,pk.file,"",30);
+        StringBuilder b=new StringBuilder(pk.name+" · 前 30 项\n\n");
+        for(String x:l) b.append(x).append('\n');
+        out.setText(b.toString());
     }
 
     // ---------------- 2 归档 ----------------
