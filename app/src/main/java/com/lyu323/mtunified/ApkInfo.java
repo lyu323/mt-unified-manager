@@ -8,7 +8,7 @@ import java.util.zip.*;
 /** 只读 APK 分析：ZIP 清单、签名块方案、二进制 AXML 字符串池、dex/so/权限统计。 */
 public final class ApkInfo {
     public static final class Result {
-        public String name="", pkg="?", version="?", perms=new ArrayList<String>();
+        public String name="", pkg="?", version="?"; public List<String> perms=new ArrayList<String>();
         public int dex, so, entries, minSdk=-1, targetSdk=-1;
         public boolean v1, v2, v3, v31, stamp;
         public long size;

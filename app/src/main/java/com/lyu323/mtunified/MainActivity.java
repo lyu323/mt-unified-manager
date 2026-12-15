@@ -422,7 +422,7 @@ public class MainActivity extends Activity {
     private int dp(int n){ return (int)(n*getResources().getDisplayMetrics().density); }
     private void toast(String s){ Toast.makeText(this,s,Toast.LENGTH_SHORT).show(); }
     private void copy(String label,String s){
-        ClipboardManager cm=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+        android.content.ClipboardManager cm=(android.content.ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
         cm.setPrimaryClip(ClipData.newPlainText(label,s)); toast("已复制 "+label);
     }
 }
