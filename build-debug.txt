@@ -6,29 +6,60 @@ warning: [options] bootstrap class path is not set in conjunction with -source 8
 warning: [options] source value 8 is obsolete and will be removed in a future release
 warning: [options] target value 8 is obsolete and will be removed in a future release
 warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
-app/src/main/java/com/lyu323/mtunified/ApkInfo.java:11: error: incompatible types: ArrayList<String> cannot be converted to String
-        public String name="", pkg="?", version="?", perms=new ArrayList<String>();
-                                                           ^
-app/src/main/java/com/lyu323/mtunified/ApkInfo.java:71: error: cannot find symbol
-             .append("清单权限（").append(r.perms.size()).append("）：\n");
-                                            ^
-  symbol:   method size()
-  location: variable perms of type String
-app/src/main/java/com/lyu323/mtunified/ApkInfo.java:72: error: for-each not applicable to expression type
-            for(String p:r.perms) b.append("  · ").append(p).append('\n');
-                          ^
-  required: array or java.lang.Iterable
-  found:    String
-app/src/main/java/com/lyu323/mtunified/ApkInfo.java:112: error: incompatible types: ArrayList<String> cannot be converted to String
-            r.perms=new ArrayList<String>(perms);
-                    ^
-app/src/main/java/com/lyu323/mtunified/MainActivity.java:425: error: reference to ClipboardManager is ambiguous
-        ClipboardManager cm=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-        ^
-  both class android.text.ClipboardManager in android.text and class android.content.ClipboardManager in android.content match
-app/src/main/java/com/lyu323/mtunified/MainActivity.java:425: error: reference to ClipboardManager is ambiguous
-        ClipboardManager cm=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
-                             ^
-  both class android.text.ClipboardManager in android.text and class android.content.ClipboardManager in android.content match
-6 errors
 4 warnings
+=== 1b. 收录四份完整源码快照到 assets ===
+total 63868
+drwxr-xr-x 2 runner runner     4096 Dec 15 03:10 .
+drwxr-xr-x 3 runner runner     4096 Dec 15 03:10 ..
+-rw-r--r-- 1 runner runner  5832348 Dec 15 03:10 FreeFileManager-源码.zip
+-rw-r--r-- 1 runner runner 30812778 Dec 15 03:10 MP-Manager-源码.zip
+-rw-r--r-- 1 runner runner 26192999 Dec 15 03:10 OpenManager-源码.zip
+-rw-r--r-- 1 runner runner  2549677 Dec 15 03:10 Strata-源码.zip
+63M	build/stage/assets/sources/
+=== 2. 打包 ===
+=== 3. 固定密钥签名 ===
+	 SHA256: 3A:79:E1:33:84:96:CE:7B:76:5F:F0:87:DF:D5:6B:46:C7:FE:06:A2:55:B3:CF:B0:80:24:55:B6:DD:6B:F0:0B
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/36.1.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+=== 3a. 签名指纹硬校验（防止再次出现签名冲突） ===
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/36.1.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+密钥指纹   : 3a79e1338496ce7b765ff087dfd56b46c7fe06a255b3cfb0802455b6dd6bf00b
+APK 证书   : 3a79e1338496ce7b765ff087dfd56b46c7fe06a255b3cfb0802455b6dd6bf00b
+期望指纹   : 3a79e1338496ce7b765ff087dfd56b46c7fe06a255b3cfb0802455b6dd6bf00b
+✅ 签名一致，可覆盖升级
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/36.1.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+2a14550fd4d2842f944de90c20bd17d9af92dea626f887e50bb77b660977801e  MT统一管理器.apk
+Archive:  MT统一管理器.apk
+  Length      Date    Time    Name
+---------  ---------- -----   ----
+     3340  1980-01-01 00:00   AndroidManifest.xml
+       40  1980-01-01 00:00   resources.arsc
+ 26192999  2026-12-15 03:10   assets/sources/OpenManager-源码.zip
+  5832348  2026-12-15 03:10   assets/sources/FreeFileManager-源码.zip
+ 30812778  2026-12-15 03:10   assets/sources/MP-Manager-源码.zip
+  2549677  2026-12-15 03:10   assets/sources/Strata-源码.zip
+    67400  2026-12-15 03:10   classes.dex
+      846  2026-12-15 03:10   META-INF/MTUNIFIE.SF
+     1375  2026-12-15 03:10   META-INF/MTUNIFIE.RSA
+      719  2026-12-15 03:10   META-INF/MANIFEST.MF
+---------                     -------
+ 65461522                     10 files
