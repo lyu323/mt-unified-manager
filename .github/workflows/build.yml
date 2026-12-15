@@ -1,0 +1,54 @@
+name: build-apk
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: 编译全中文统一管理器 APK
+        shell: bash
+        run: |
+          exec > >(tee build-debug.txt) 2>&1
+          set -e
+          SDK=/usr/local/lib/android/sdk
+          BT=$(ls -d "$SDK"/build-tools/3* | sort -V | grep -v '3[7-9]' | tail -1)
+          [ -n "$BT" ] || BT=$(ls -d "$SDK"/build-tools/* | sort -V | tail -1)
+          PLAT=$(ls -d "$SDK"/platforms/android-3* | sort -V | grep -v beta | tail -1)
+          AJ="$PLAT/android.jar"
+          echo "BT=$BT  AJ=$AJ"
+          echo "=== 1. 编译 Java ==="
+          rm -rf build && mkdir -p build/classes build/dex build/stage build/out
+          javac -encoding UTF-8 -source 8 -target 8 -cp "$AJ" -d build/classes \
+            $(find app/src/main/java -name '*.java') 2>&1 | tail -40
+          "$BT/d8" --lib "$AJ" --min-api 26 --output build/dex $(find build/classes -name '*.class')
+          cp build/dex/classes.dex build/stage/classes.dex
+          echo "=== 2. 打包 ==="
+          "$BT/aapt2" link -I "$AJ" --manifest app/src/main/AndroidManifest.xml \
+            --min-sdk-version 26 --target-sdk-version 34 -o build/out/base.apk
+          cp build/out/base.apk build/out/unsigned.apk
+          (cd build/stage && zip -q -r ../out/unsigned.apk .)
+          echo "=== 3. 固定密钥签名 ==="
+          KEY=signing/mtunified.jks
+          [ -f "$KEY" ] || { echo "缺少固定密钥"; exit 1; }
+          keytool -list -v -keystore "$KEY" -storepass mtunified2026 2>/dev/null | grep 'SHA256:' | head -1
+          "$BT/zipalign" -f 4 build/out/unsigned.apk build/out/aligned.apk
+          "$BT/apksigner" sign --ks "$KEY" --ks-pass pass:mtunified2026 \
+            --key-pass pass:mtunified2026 --v1-signing-enabled true --v2-signing-enabled true \
+            --out MT统一管理器.apk build/out/aligned.apk
+          "$BT/apksigner" verify --print-certs MT统一管理器.apk | grep -i 'SHA-256' | head -1
+          "$BT/apksigner" verify --verbose MT统一管理器.apk | head -12
+          sha256sum MT统一管理器.apk
+          unzip -l MT统一管理器.apk
+      - name: 回写 APK 与构建日志
+        run: |
+          git config user.name lyu323
+          git config user.email lyu323@users.noreply.github.com
+          git add MT统一管理器.apk build-debug.txt
+          git commit -m "构建 MT统一管理器 APK [skip ci]" || echo "无变更"
+          git push
