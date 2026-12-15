@@ -1,0 +1,34 @@
+BT=/usr/local/lib/android/sdk/build-tools/36.1.0  AJ=/usr/local/lib/android/sdk/platforms/android-37.2/android.jar
+=== 1. 编译 Java ===
+warning: [options] bootstrap class path is not set in conjunction with -source 8
+  not setting the bootstrap class path may lead to class files that cannot run on JDK 8
+    --release 8 is recommended instead of -source 8 -target 8 because it sets the bootstrap class path automatically
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+app/src/main/java/com/lyu323/mtunified/ApkInfo.java:11: error: incompatible types: ArrayList<String> cannot be converted to String
+        public String name="", pkg="?", version="?", perms=new ArrayList<String>();
+                                                           ^
+app/src/main/java/com/lyu323/mtunified/ApkInfo.java:71: error: cannot find symbol
+             .append("清单权限（").append(r.perms.size()).append("）：\n");
+                                            ^
+  symbol:   method size()
+  location: variable perms of type String
+app/src/main/java/com/lyu323/mtunified/ApkInfo.java:72: error: for-each not applicable to expression type
+            for(String p:r.perms) b.append("  · ").append(p).append('\n');
+                          ^
+  required: array or java.lang.Iterable
+  found:    String
+app/src/main/java/com/lyu323/mtunified/ApkInfo.java:112: error: incompatible types: ArrayList<String> cannot be converted to String
+            r.perms=new ArrayList<String>(perms);
+                    ^
+app/src/main/java/com/lyu323/mtunified/MainActivity.java:425: error: reference to ClipboardManager is ambiguous
+        ClipboardManager cm=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+        ^
+  both class android.text.ClipboardManager in android.text and class android.content.ClipboardManager in android.content match
+app/src/main/java/com/lyu323/mtunified/MainActivity.java:425: error: reference to ClipboardManager is ambiguous
+        ClipboardManager cm=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);
+                             ^
+  both class android.text.ClipboardManager in android.text and class android.content.ClipboardManager in android.content match
+6 errors
+4 warnings
